@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Transaction Risk Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    header h1 span {
+      color: #6366f1;
+    }
+
+    header p {
+      margin-top: 8px;
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 24px;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 16px;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 1rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: #6366f1;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    button:hover { background: #4f46e5; }
+    button:active { transform: scale(0.98); }
+
+    /* Result card */
+    .result-card {
+      display: none;
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .risk-badge {
+      display: inline-block;
+      padding: 10px 32px;
+      border-radius: 999px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 16px 0;
+      letter-spacing: 1px;
+    }
+
+    .risk-low    { background: #14532d; color: #4ade80; }
+    .risk-medium { background: #713f12; color: #fbbf24; }
+    .risk-high   { background: #7f1d1d; color: #f87171; }
+
+    .score-bar-wrap {
+      background: #0f1117;
+      border-radius: 999px;
+      height: 12px;
+      margin: 16px 0 8px;
+      overflow: hidden;
+    }
+
+    .score-bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s ease;
+    }
+
+    .bar-low    { background: #4ade80; }
+    .bar-medium { background: #fbbf24; }
+    .bar-high   { background: #f87171; }
+
+    .score-label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+
+    .signals {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .signal-item {
+      background: #0f1117;
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .signal-item .s-label {
+      font-size: 0.72rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .signal-item .s-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    .signal-item .s-flag {
+      font-size: 0.72rem;
+      margin-top: 2px;
+    }
+
+    .flag-risk   { color: #f87171; }
+    .flag-safe   { color: #4ade80; }
+
+    footer {
+      color: #334155;
+      font-size: 0.8rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>AI Transaction <span>Risk Dashboard</span></h1>
+    <p>Enter transaction details to get an instant fraud risk score</p>
+  </header>
+
+  <div class="card">
+    <h2>Transaction Details</h2>
+
+    <div class="field">
+      <label>Transaction Amount (₹)</label>
+      <input type="number" id="amount" placeholder="e.g. 5000" min="0" />
+      <div class="hint">Higher amounts carry more risk</div>
+    </div>
+
+    <div class="field">
+      <label>Hour of Day (0–23)</label>
+      <input type="number" id="hour" placeholder="e.g. 2 (for 2 AM)" min="0" max="23" />
+      <div class="hint">Transactions at odd hours (0–4 AM) are flagged</div>
+    </div>
+
+    <div class="field">
+      <label>Distance from Home (km)</label>
+      <input type="number" id="distance" placeholder="e.g. 80" min="0" />
+      <div class="hint">Far-from-home transactions are suspicious</div>
+    </div>
+
+    <div class="field">
+      <label>Transactions in Last Hour</label>
+      <input type="number" id="txns" placeholder="e.g. 5" min="0" />
+      <div class="hint">Multiple rapid transactions indicate fraud</div>
+    </div>
+
+    <button onclick="scoreRisk()">Analyze Risk →</button>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div style="font-size:0.85rem; color:#64748b; text-transform:uppercase; letter-spacing:1px;">Risk Level</div>
+    <div class="risk-badge" id="riskBadge">—</div>
+    <div class="score-bar-wrap">
+      <div class="score-bar" id="scoreBar" style="width:0%"></div>
+    </div>
+    <div class="score-label" id="scoreLabel"></div>
+
+    <div class="signals" id="signalsGrid"></div>
+  </div>
+
+  <footer>Built for Razorpay AI Builder Internship 2026 — AI Risk Manager Track</footer>
+
+  <script>
+    function scoreRisk() {
+      const amount   = parseFloat(document.getElementById('amount').value) || 0;
+      const hour     = parseFloat(document.getElementById('hour').value) || 0;
+      const distance = parseFloat(document.getElementById('distance').value) || 0;
+      const txns     = parseFloat(document.getElementById('txns').value) || 0;
+
+      // Risk signal scoring (0-1 per signal)
+      const amtScore  = Math.min(amount / 500, 1);
+      const hourScore = (hour >= 0 && hour <= 4) ? 1 : (hour >= 22 ? 0.5 : 0);
+      const distScore = Math.min(distance / 100, 1);
+      const txnScore  = Math.min(txns / 6, 1);
+
+      // Weighted fraud probability
+      const prob = (amtScore * 0.25) + (hourScore * 0.30) + (distScore * 0.30) + (txnScore * 0.15);
+      const pct  = Math.round(prob * 100);
+
+      // Risk level
+      let level, badgeClass, barClass, message;
+      if (prob < 0.33) {
+        level = 'LOW RISK'; badgeClass = 'risk-low'; barClass = 'bar-low';
+        message = 'This transaction appears normal. No immediate action required.';
+      } else if (prob < 0.66) {
+        level = 'MEDIUM RISK'; badgeClass = 'risk-medium'; barClass = 'bar-medium';
+        message = 'Some suspicious signals detected. Consider additional verification.';
+      } else {
+        level = 'HIGH RISK'; badgeClass = 'risk-high'; barClass = 'bar-high';
+        message = 'Multiple fraud signals triggered. Recommend blocking for review.';
+      }
+
+      // Update badge
+      const badge = document.getElementById('riskBadge');
+      badge.textContent = level;
+      badge.className = 'risk-badge ' + badgeClass;
+
+      // Update bar
+      const bar = document.getElementById('scoreBar');
+      bar.style.width = pct + '%';
+      bar.className = 'score-bar ' + barClass;
+
+      document.getElementById('scoreLabel').textContent =
+        `Fraud Probability: ${pct}% — ${message}`;
+
+      // Signal breakdown
+      const signals = [
+        {
+          label: 'Amount',
+          value: '₹' + amount.toLocaleString(),
+          risk: amount > 300,
+          flag: amount > 300 ? 'High amount ⚠️' : 'Normal range ✓'
+        },
+        {
+          label: 'Time of Day',
+          value: hour + ':00 ' + (hour < 12 ? 'AM' : 'PM'),
+          risk: hour >= 0 && hour <= 4,
+          flag: (hour >= 0 && hour <= 4) ? 'Odd hour ⚠️' : 'Normal hour ✓'
+        },
+        {
+          label: 'Distance from Home',
+          value: distance + ' km',
+          risk: distance > 50,
+          flag: distance > 50 ? 'Far from home ⚠️' : 'Near home ✓'
+        },
+        {
+          label: 'Recent Transactions',
+          value: txns + ' in last hour',
+          risk: txns > 3,
+          flag: txns > 3 ? 'Rapid activity ⚠️' : 'Normal frequency ✓'
+        }
+      ];
+
+      document.getElementById('signalsGrid').innerHTML = signals.map(s => `
+        <div class="signal-item">
+          <div class="s-label">${s.label}</div>
+          <div class="s-value">${s.value}</div>
+          <div class="s-flag ${s.risk ? 'flag-risk' : 'flag-safe'}">${s.flag}</div>
+        </div>
+      `).join('');
+
+      // Show result
+      const card = document.getElementById('resultCard');
+      card.style.display = 'block';
+      card.scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
